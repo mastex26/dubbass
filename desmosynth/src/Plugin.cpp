@@ -283,14 +283,14 @@ struct ScopeGraph : juce::Component, juce::SettableTooltipClient {
         particles.erase(std::remove_if(particles.begin(), particles.end(), [](const Particle& p) { return p.life <= 0; }), particles.end());
         juce::Path env;
         for (int i = 0; i < kEnvPoints; ++i) {
-            const float x = i * r.getWidth() / (kEnvPoints - 1), y = r.getBottom() - 6 - proc.drawn[size_t(i)].load() * (r.getHeight() - 12);
+            const float x = i * r.getWidth() / (kEnvPoints - 1), y = r.getBottom() - 6 - proc.drawn[size_t(i)].load() * (r.getHeight() - 34);
             if (i == 0) env.startNewSubPath(x, y); else env.lineTo(x, y);
         }
         g.setColour(juce::Colours::white.withAlpha(0.6f)); g.strokePath(env, juce::PathStrokeType(1.5f));
     }
     void draw(const juce::MouseEvent& e) {
         const int i = juce::jlimit(0, kEnvPoints - 1, juce::roundToInt(e.position.x / getWidth() * (kEnvPoints - 1)));
-        const float v = juce::jlimit(0.0f, 1.0f, (getHeight() - 6 - e.position.y) / (getHeight() - 12));
+        const float v = juce::jlimit(0.0f, 1.0f, (getHeight() - 6 - e.position.y) / (getHeight() - 34));
         const int from = lastIndex < 0 ? i : lastIndex; const float before = proc.drawn[size_t(from)];
         for (int k = juce::jmin(from, i); k <= juce::jmax(from, i); ++k) proc.drawn[size_t(k)] = i == from ? v : before + (v - before) * float(k - from) / float(i - from);
         lastIndex = i;
@@ -326,20 +326,21 @@ public:
 
         formula.setFont(juce::FontOptions(18.0f));
         formula.setText(p.getFormula(), false);
+        formula.setCaretPosition(0);
         formula.setJustification(juce::Justification::centredLeft);
         formula.onReturnKey = [this] { apply(); };
         apply_.onClick = [this] { apply(); };
         int item = 1; for (const auto& pre : desmo::factoryPresets()) presets.addItem(pre.name, item++);
         presets.setTextWhenNothingSelected("Custom");
         presets.setSelectedId(p.preset + 1, juce::dontSendNotification);
-        presets.onChange = [this] { if (presets.getSelectedId() > 0) { proc.loadPreset(presets.getSelectedId() - 1); formula.setText(proc.getFormula(), false); showError({}); } };
+        presets.onChange = [this] { if (presets.getSelectedId() > 0) { proc.loadPreset(presets.getSelectedId() - 1); formula.setText(proc.getFormula(), false); formula.setCaretPosition(0); showError({}); } };
         save.onClick = [this] { choose(true); };
         load.onClick = [this] { choose(false); };
         error.setColour(juce::Label::textColourId, kMagenta.brighter(0.3f));
         error.setFont(juce::FontOptions(12.0f, juce::Font::bold));
         for (auto* c : std::initializer_list<juce::Component*>{&formula, &apply_, &presets, &save, &load, &error, &math, &scopeView, &keys}) content.addAndMakeVisible(c);
-        formula.setBounds(280, 17, 378, 34); apply_.setBounds(668, 17, 78, 34); presets.setBounds(756, 17, 186, 34);
-        save.setBounds(950, 17, 62, 34); load.setBounds(1018, 17, 62, 34); error.setBounds(216, 52, 700, 16);
+        formula.setBounds(322, 17, 340, 34); apply_.setBounds(672, 17, 78, 34); presets.setBounds(760, 17, 182, 34);
+        save.setBounds(950, 17, 62, 34); load.setBounds(1018, 17, 62, 34); error.setBounds(256, 53, 700, 16);
         math.setBounds(14, 74, 532, 218); scopeView.setBounds(554, 74, 532, 218);
 
         // MACROS / OSCILLATOR
@@ -362,7 +363,7 @@ public:
         keys.setKeyWidth(1072.0f / 15.0f);                    // two octaves
         keys.setScrollButtonsVisible(false);
         keys.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour(0xffd9dde4));
-        keys.setColour(juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour(0xff14161b));
+        keys.setColour(juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour(0xff000000));
         keys.setColour(juce::MidiKeyboardComponent::keySeparatorLineColourId, juce::Colour(0xff3a3f48));
         keys.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, kMint);
         keys.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, kMint.withAlpha(0.35f));
@@ -420,9 +421,9 @@ private:
         g.setColour(kMint); g.drawText("DESMO", 22, 17, 130, 36, juce::Justification::centredLeft);
         g.setColour(juce::Colours::white); g.drawText("SYNTH", 127, 17, 130, 36, juce::Justification::centredLeft);
         g.setColour(kMagenta); g.fillRoundedRectangle(24, 54, 190, 2, 1);
-        Neon::well(g, {216, 17, 444, 34}, 7);
+        Neon::well(g, {256, 17, 408, 34}, 7);
         g.setColour(kMagenta); g.setFont(juce::FontOptions(16.0f, juce::Font::bold));
-        g.drawText("f(x,t) =", 222, 17, 62, 34, juce::Justification::centred);
+        g.drawText("f(x,t) =", 260, 17, 62, 34, juce::Justification::centred);
         return image;
     }
     void addRow(std::initializer_list<const char*> ids, std::initializer_list<const char*> names, int x, int y, int step, juce::Colour accent) {
@@ -478,7 +479,7 @@ private:
                 showError(xml && xml->writeTo(file.withFileExtension("xml")) ? juce::String() : juce::String("Could not save the file"));
             } else {
                 const auto xml = juce::XmlDocument::parse(file);
-                if (xml && proc.fromXml(*xml)) { formula.setText(proc.getFormula(), false); presets.setSelectedId(0, juce::dontSendNotification); showError({}); }
+                if (xml && proc.fromXml(*xml)) { formula.setText(proc.getFormula(), false); formula.setCaretPosition(0); presets.setSelectedId(0, juce::dontSendNotification); showError({}); }
                 else showError("This is not a DesmoSynth preset");
             }
         });
