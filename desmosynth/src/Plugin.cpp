@@ -165,43 +165,93 @@ const juce::Colour kMint(0xff00ffaa), kMagenta(0xffff007f), kDark(0xff101216);
 
 struct Neon : juce::LookAndFeel_V4 {
     Neon() {
-        setColour(juce::TextEditor::backgroundColourId, kDark); setColour(juce::TextEditor::textColourId, kMint);
-        setColour(juce::ComboBox::backgroundColourId, kDark); setColour(juce::TextButton::buttonColourId, kDark);
-        setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff3a3f48)); setColour(juce::PopupMenu::backgroundColourId, kDark);
+        setColour(juce::TextEditor::backgroundColourId, juce::Colours::transparentBlack); setColour(juce::TextEditor::textColourId, kMint);
+        setColour(juce::CaretComponent::caretColourId, kMint); setColour(juce::TextEditor::highlightColourId, kMint.withAlpha(0.3f));
+        setColour(juce::ComboBox::textColourId, juce::Colour(0xffdfe4ec)); setColour(juce::ComboBox::arrowColourId, kMint);
+        setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff14161b));
+        setColour(juce::PopupMenu::highlightedBackgroundColourId, kMint.withAlpha(0.2f)); setColour(juce::PopupMenu::highlightedTextColourId, kMint);
+        setColour(juce::TooltipWindow::backgroundColourId, juce::Colour(0xff0c0d10)); setColour(juce::TooltipWindow::outlineColourId, kMint.withAlpha(0.5f));
+        setColour(juce::BubbleComponent::backgroundColourId, juce::Colour(0xff0c0d10)); setColour(juce::BubbleComponent::outlineColourId, kMagenta);
+        setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+    }
+    static void well(juce::Graphics& g, juce::Rectangle<float> r, float radius) {
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff07080a), 0, r.getY(), juce::Colour(0xff14171c), 0, r.getBottom(), false));
+        g.fillRoundedRectangle(r, radius);
+        g.setColour(juce::Colours::black.withAlpha(0.8f)); g.drawRoundedRectangle(r.reduced(0.5f), radius, 1.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.09f)); g.drawHorizontalLine(int(r.getBottom()), r.getX() + radius, r.getRight() - radius);
     }
     void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float from, float to, juce::Slider& s) override {
-        const auto area = juce::Rectangle<int>(x, y, w, h).toFloat().reduced(8);
+        const auto area = juce::Rectangle<int>(x, y, w, h).toFloat().reduced(5);
         const float r = juce::jmin(area.getWidth(), area.getHeight()) / 2, cx = area.getCentreX(), cy = area.getCentreY(), angle = from + pos * (to - from);
         const auto accent = s.findColour(juce::Slider::rotarySliderFillColourId);
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff4a4f59), cx, cy - r, juce::Colour(0xff15171b), cx, cy + r, false));
-        g.fillEllipse(cx - r * 0.72f, cy - r * 0.72f, r * 1.44f, r * 1.44f);
+        const bool hot = s.isMouseOverOrDragging();
+        const float zero = s.getMinimum() < 0 ? (from + to) / 2 : from;        // bipolar knobs start at 12 o'clock
         juce::Path back, arc;
-        back.addCentredArc(cx, cy, r, r, 0, from, to, true); arc.addCentredArc(cx, cy, r, r, 0, from, angle, true);
-        g.setColour(juce::Colour(0xff262a31)); g.strokePath(back, juce::PathStrokeType(4.0f));
-        g.setColour(accent.withAlpha(0.25f)); g.strokePath(arc, juce::PathStrokeType(9.0f));
-        g.setColour(accent); g.strokePath(arc, juce::PathStrokeType(3.0f));
-        g.drawLine(cx + std::sin(angle) * r * 0.25f, cy - std::cos(angle) * r * 0.25f, cx + std::sin(angle) * r * 0.68f, cy - std::cos(angle) * r * 0.68f, 2.5f);
+        back.addCentredArc(cx, cy, r, r, 0, from, to, true);
+        arc.addCentredArc(cx, cy, r, r, 0, juce::jmin(zero, angle), juce::jmax(zero, angle), true);
+        const juce::PathStrokeType::JointStyle j = juce::PathStrokeType::curved; const auto cap = juce::PathStrokeType::rounded;
+        g.setColour(juce::Colour(0xff08090b)); g.strokePath(back, juce::PathStrokeType(5.0f, j, cap));
+        g.setColour(accent.withAlpha(hot ? 0.28f : 0.14f)); g.strokePath(arc, juce::PathStrokeType(10.0f, j, cap));
+        g.setColour(accent); g.strokePath(arc, juce::PathStrokeType(3.2f, j, cap));
+        const float body = r * 0.74f;
+        g.setColour(juce::Colours::black.withAlpha(0.45f)); g.fillEllipse(cx - body, cy - body + 3, body * 2, body * 2);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff6a707b), cx, cy - body, juce::Colour(0xff15171b), cx, cy + body, false));
+        g.fillEllipse(cx - body, cy - body, body * 2, body * 2);
+        const float face = body * 0.82f;
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff25282f), cx, cy - face, juce::Colour(0xff3a3f49), cx, cy + face, false));
+        g.fillEllipse(cx - face, cy - face, face * 2, face * 2);
+        juce::Path pointer;
+        pointer.addRoundedRectangle(-1.6f, -face + 2, 3.2f, face * 0.55f, 1.6f);
+        g.setColour(hot ? juce::Colours::white : accent.brighter(0.5f));
+        g.fillPath(pointer, juce::AffineTransform::rotation(angle).translated(cx, cy));
     }
+    void drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override {
+        const auto r = b.getLocalBounds().toFloat().reduced(1);
+        const bool main = b.getButtonText() == "APPLY";
+        const auto accent = main ? kMint : juce::Colour(0xff8a93a3);
+        g.setGradientFill(juce::ColourGradient(juce::Colour(down ? 0xff14161a : 0xff3b404a), 0, r.getY(), juce::Colour(0xff1b1d23), 0, r.getBottom(), false));
+        g.fillRoundedRectangle(r, 6);
+        if (main) { g.setColour(kMint.withAlpha(over ? 0.28f : 0.14f)); g.fillRoundedRectangle(r, 6); }
+        g.setColour(accent.withAlpha(over || main ? 0.9f : 0.35f)); g.drawRoundedRectangle(r, 6, 1.2f);
+    }
+    juce::Font getTextButtonFont(juce::TextButton&, int) override { return juce::FontOptions(14.0f, juce::Font::bold); }
+    void drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override {
+        well(g, juce::Rectangle<float>(0, 0, float(w), float(h)).reduced(1), 6);
+        if (box.isMouseOver(true)) { g.setColour(kMint.withAlpha(0.5f)); g.drawRoundedRectangle(1.0f, 1.0f, w - 2.0f, h - 2.0f, 6, 1); }
+        juce::Path tri; tri.addTriangle(w - 17.0f, h / 2.0f - 3, w - 7.0f, h / 2.0f - 3, w - 12.0f, h / 2.0f + 4);
+        g.setColour(kMint); g.fillPath(tri);
+    }
+    juce::Font getComboBoxFont(juce::ComboBox&) override { return juce::FontOptions(14.0f); }
 };
+
+void screen(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, const char* title) {
+    Neon::well(g, r, 10);
+    g.setColour(accent.withAlpha(0.07f));
+    for (int i = 1; i < 12; ++i) g.drawVerticalLine(int(r.getWidth() * i / 12), 6, r.getHeight() - 6);
+    for (int i = 1; i < 6; ++i) g.drawHorizontalLine(int(r.getHeight() * i / 6), 6, r.getWidth() - 6);
+    g.setColour(accent.withAlpha(0.18f)); g.drawHorizontalLine(int(r.getCentreY()), 6, r.getWidth() - 6);
+    g.setColour(accent.withAlpha(0.75f)); g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    g.drawText(title, 12, 7, 260, 14, juce::Justification::centredLeft);
+}
 
 struct MathGraph : juce::Component, juce::SettableTooltipClient {
     DesmoProcessor& proc; float startLevel = 0;
     explicit MathGraph(DesmoProcessor& p) : proc(p) { setTooltip("Drag up or down to change the wave level"); }
     void paint(juce::Graphics& g) override {
         auto r = getLocalBounds().toFloat();
-        g.setColour(kDark); g.fillRoundedRectangle(r, 8);
-        g.setColour(juce::Colour(0xff242830));
-        for (int i = 1; i < 8; ++i) g.drawVerticalLine(int(r.getWidth() * i / 8), 4, r.getHeight() - 4);
-        g.drawHorizontalLine(int(r.getCentreY()), 4, r.getWidth() - 4);
+        screen(g, r, kMagenta, "WAVE  f(x,t)");
         const auto table = proc.displayTable(); if (!table) return;
         const float level = proc.state.getRawParameterValue("level")->load();
         auto at = [&](double x) { return r.getCentreY() - table->read(x, 0, 0, 0) * level * (r.getHeight() * 0.42f); };
         juce::Path path; path.startNewSubPath(0, at(0));
         for (int px = 1; px < getWidth(); ++px) path.lineTo(float(px), at(double(px) / getWidth() * 0.9999));
-        g.setColour(kMagenta.withAlpha(0.2f)); g.strokePath(path, juce::PathStrokeType(8));
-        g.setColour(kMagenta); g.strokePath(path, juce::PathStrokeType(2));
+        juce::Path area(path); area.lineTo(r.getWidth(), r.getCentreY()); area.lineTo(0, r.getCentreY()); area.closeSubPath();
+        g.setColour(kMagenta.withAlpha(0.13f)); g.fillPath(area);
+        g.setColour(kMagenta.withAlpha(0.10f)); g.strokePath(path, juce::PathStrokeType(12));
+        g.setColour(kMagenta.withAlpha(0.28f)); g.strokePath(path, juce::PathStrokeType(6));
+        g.setColour(kMagenta.brighter(0.2f)); g.strokePath(path, juce::PathStrokeType(2.2f));
         const float ph = proc.phase.load();
-        if (ph >= 0) { g.setColour(juce::Colours::white); g.fillEllipse(ph * r.getWidth() - 5, at(ph) - 5, 10, 10); }
+        if (ph >= 0) { g.setColour(kMagenta.withAlpha(0.4f)); g.fillEllipse(ph * r.getWidth() - 10, at(ph) - 10, 20, 20); g.setColour(juce::Colours::white); g.fillEllipse(ph * r.getWidth() - 4, at(ph) - 4, 8, 8); }
     }
     void mouseDown(const juce::MouseEvent&) override { startLevel = proc.state.getRawParameterValue("level")->load(); proc.state.getParameter("level")->beginChangeGesture(); }
     void mouseDrag(const juce::MouseEvent& e) override { proc.state.getParameter("level")->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, startLevel - e.getDistanceFromDragStartY() / 200.0f)); }
@@ -214,7 +264,7 @@ struct ScopeGraph : juce::Component, juce::SettableTooltipClient {
     explicit ScopeGraph(DesmoProcessor& p) : proc(p) { setTooltip("Draw the volume envelope with the mouse. Double-click to reset."); }
     void paint(juce::Graphics& g) override {
         const auto r = getLocalBounds().toFloat();
-        g.setColour(kDark); g.fillRoundedRectangle(r, 8);
+        screen(g, r, kMint, "SCOPE  +  ENVELOPE (draw)");
         const int size = int(proc.scope.size()), end = proc.scopePos.load();
         int start = (end - 1100 + size * 2) % size;
         for (int i = 0; i < 500; ++i) { const int j = (start - i + size) % size; if (proc.scope[size_t(j)] >= 0 && proc.scope[size_t((j - 1 + size) % size)] < 0) { start = j; break; } }
@@ -226,7 +276,8 @@ struct ScopeGraph : juce::Component, juce::SettableTooltipClient {
             if (std::abs(s) > 0.35f && particles.size() < 140 && random.nextInt(40) == 0)
                 particles.push_back({float(px), y, random.nextFloat() * 2 - 1, random.nextFloat() * 2 - 1, 1.0f});
         }
-        g.setColour(kMint.withAlpha(0.2f)); g.strokePath(path, juce::PathStrokeType(7));
+        g.setColour(kMint.withAlpha(0.10f)); g.strokePath(path, juce::PathStrokeType(10));
+        g.setColour(kMint.withAlpha(0.25f)); g.strokePath(path, juce::PathStrokeType(5));
         g.setColour(kMint); g.strokePath(path, juce::PathStrokeType(1.5f));
         for (auto& p : particles) { p.x += p.vx; p.y += p.vy; p.life -= 0.05f; g.setColour(kMint.withAlpha(juce::jmax(0.0f, p.life))); g.fillEllipse(p.x, p.y, 3, 3); }
         particles.erase(std::remove_if(particles.begin(), particles.end(), [](const Particle& p) { return p.life <= 0; }), particles.end());
@@ -267,62 +318,55 @@ public:
     explicit DesmoEditor(DesmoProcessor& p)
         : AudioProcessorEditor(p), proc(p), math(p), scopeView(p), keys(p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard) {
         setLookAndFeel(&look);
+        formula.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+        formula.setColour(juce::TextEditor::focusedOutlineColourId, kMint.withAlpha(0.6f));
         content.setSize(W, H);
         content.background = makeMetal();
         addAndMakeVisible(content);
 
         formula.setFont(juce::FontOptions(18.0f));
         formula.setText(p.getFormula(), false);
+        formula.setJustification(juce::Justification::centredLeft);
         formula.onReturnKey = [this] { apply(); };
         apply_.onClick = [this] { apply(); };
         int item = 1; for (const auto& pre : desmo::factoryPresets()) presets.addItem(pre.name, item++);
-        presets.setTextWhenNothingSelected("Presets");
+        presets.setTextWhenNothingSelected("Custom");
         presets.setSelectedId(p.preset + 1, juce::dontSendNotification);
         presets.onChange = [this] { if (presets.getSelectedId() > 0) { proc.loadPreset(presets.getSelectedId() - 1); formula.setText(proc.getFormula(), false); showError({}); } };
         save.onClick = [this] { choose(true); };
         load.onClick = [this] { choose(false); };
-        error.setColour(juce::Label::textColourId, kMagenta);
+        error.setColour(juce::Label::textColourId, kMagenta.brighter(0.3f));
+        error.setFont(juce::FontOptions(12.0f, juce::Font::bold));
         for (auto* c : std::initializer_list<juce::Component*>{&formula, &apply_, &presets, &save, &load, &error, &math, &scopeView, &keys}) content.addAndMakeVisible(c);
-        formula.setBounds(228, 14, 440, 34); apply_.setBounds(676, 14, 80, 34); presets.setBounds(766, 14, 170, 34);
-        save.setBounds(944, 14, 62, 34); load.setBounds(1012, 14, 62, 34); error.setBounds(228, 50, 700, 20);
-        math.setBounds(18, 74, 527, 232); scopeView.setBounds(555, 74, 527, 232);
+        formula.setBounds(280, 17, 378, 34); apply_.setBounds(668, 17, 78, 34); presets.setBounds(756, 17, 186, 34);
+        save.setBounds(950, 17, 62, 34); load.setBounds(1018, 17, 62, 34); error.setBounds(216, 52, 700, 16);
+        math.setBounds(14, 74, 532, 218); scopeView.setBounds(554, 74, 532, 218);
 
-        const char* rows[3][11] = {
-            {"level", "a", "b", "c", "d", "curve", "humanize", "subLevel", "texture", "fm", "glide"},
-            {"cutoff", "reso", "envCut", "envA", "envB", "envC", "envD", "attack", "decay", "sustain", "release"},
-            {"modAttack", "modDecay", "modSustain", "modRelease", "drive", "width", "chorus", "reverb", "comp", nullptr, nullptr}};
-        for (int row = 0; row < 3; ++row)
-            for (int col = 0; col < 11 && rows[row][col]; ++col) {
-                auto* k = knobs.add(new Knob());
-                const juce::String id(rows[row][col]);
-                auto* param = p.state.getParameter(id);
-                k->slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-                k->slider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-                k->slider.setPopupDisplayEnabled(true, false, &content);
-                k->slider.setColour(juce::Slider::rotarySliderFillColourId, row == 1 ? kMagenta : kMint);
-                k->slider.setTooltip(tipFor(id) ? juce::String(tipFor(id)) : param->getName(40));
-                k->link = std::make_unique<Apvts::SliderAttachment>(p.state, id, k->slider);
-                k->label.setText(param->getName(40), juce::dontSendNotification);
-                k->label.setJustificationType(juce::Justification::centred);
-                k->label.setFont(juce::FontOptions(13.0f));
-                content.addAndMakeVisible(k->slider); content.addAndMakeVisible(k->label);
-                k->slider.setBounds(11 + col * 98, 316 + row * 105, 98, 80);
-                k->label.setBounds(11 + col * 98, 394 + row * 105, 98, 18);
-            }
-        const char* choiceIds[] = {"mode", "distType", "oversample"};
-        for (int i = 0; i < 3; ++i) {
-            auto* c = choices.add(new Choice());
-            auto* param = dynamic_cast<juce::AudioParameterChoice*>(p.state.getParameter(choiceIds[i]));
-            c->box.addItemList(param->choices, 1);
-            c->link = std::make_unique<Apvts::ComboBoxAttachment>(p.state, choiceIds[i], c->box);
-            content.addAndMakeVisible(c->box);
-            c->box.setBounds(903, 532 + i * 32, 176, 26);
-        }
+        // MACROS / OSCILLATOR
+        addRow({"a", "b", "c", "d"}, {"A", "B", "C", "D"}, 18, 326, 83, kMagenta);
+        addRow({"level", "curve", "humanize", "subLevel", "texture", "fm", "glide"}, {"Level", "Curve", "Humanize", "Sub", "Texture", "FM", "Glide"}, 368, 326, 102, kMint);
+        // FILTER / MACRO MODULATION / AMP ENVELOPE
+        addRow({"cutoff", "reso", "envCut"}, {"Cutoff", "Reso", "Env Amt"}, 18, 442, 111, kMagenta);
+        addRow({"envA", "envB", "envC", "envD"}, {"to A", "to B", "to C", "to D"}, 366, 442, 83, kMagenta);
+        addRow({"attack", "decay", "sustain", "release"}, {"Attack", "Decay", "Sustain", "Release"}, 716, 442, 91, kMint);
+        // MOD ENVELOPE / EFFECTS
+        addRow({"modAttack", "modDecay", "modSustain", "modRelease"}, {"Attack", "Decay", "Sustain", "Release"}, 18, 558, 83, kMagenta);
+        addRow({"drive", "width", "chorus", "reverb", "comp"}, {"Drive", "Width", "Chorus", "Reverb", "Comp"}, 368, 558, 109, kMint);
+
+        addChoice("mode", {204, 420, 144, 20});
+        addChoice("distType", {770, 536, 148, 20});
+        addChoice("oversample", {928, 536, 152, 20});
+
         keys.setOctaveForMiddleC(5);
-        keys.setKeyWidth(1064.0f / 14.0f);                    // two octaves
-        keys.setAvailableRange(48, 71);
+        keys.setAvailableRange(48, 72);
+        keys.setKeyWidth(1072.0f / 15.0f);                    // two octaves
         keys.setScrollButtonsVisible(false);
-        keys.setBounds(18, 640, 1064, 96);
+        keys.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour(0xffd9dde4));
+        keys.setColour(juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour(0xff14161b));
+        keys.setColour(juce::MidiKeyboardComponent::keySeparatorLineColourId, juce::Colour(0xff3a3f48));
+        keys.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, kMint);
+        keys.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, kMint.withAlpha(0.35f));
+        keys.setBounds(14, 650, 1072, 86);
 
         setResizable(true, true);
         setResizeLimits(850, 580, 1700, 1160);
@@ -357,16 +401,62 @@ private:
             g.setColour(juce::Colour(0xff8b919c)); g.fillEllipse(pt.x - 6.0f, pt.y - 6.0f, 12, 12);
             g.setColour(juce::Colour(0xff2a2d33)); g.drawLine(pt.x - 4.0f, pt.y - 4.0f, pt.x + 4.0f, pt.y + 4.0f, 2);
         }
-        g.setFont(juce::FontOptions(28.0f, juce::Font::bold));
-        g.setColour(kMint); g.drawText("Desmo", 22, 14, 96, 34, juce::Justification::centredLeft);
-        g.setColour(kMagenta); g.drawText("Synth", 113, 14, 90, 34, juce::Justification::centredLeft);
-        g.setColour(juce::Colours::white.withAlpha(0.6f)); g.setFont(juce::FontOptions(13.0f));
-        g.drawText("f(x,t) =", 165, 50, 60, 20, juce::Justification::centredRight);
+        auto panel = [&](int x, int y, int w, int h, const char* title, juce::Colour accent) {
+            const juce::Rectangle<float> r{float(x), float(y), float(w), float(h)};
+            g.setColour(juce::Colours::black.withAlpha(0.35f)); g.fillRoundedRectangle(r.translated(0, 3), 9);
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xe6292d35), 0, r.getY(), juce::Colour(0xe61a1c22), 0, r.getBottom(), false));
+            g.fillRoundedRectangle(r, 9);
+            g.setColour(juce::Colours::white.withAlpha(0.10f)); g.drawRoundedRectangle(r.reduced(0.5f), 9, 1);
+            g.setColour(accent); g.fillRoundedRectangle(r.getX() + 10, r.getY() + 8, 3, 11, 1.5f);
+            g.setColour(juce::Colour(0xffc7ced9)); g.setFont(juce::FontOptions(11.5f, juce::Font::bold));
+            g.drawText(title, x + 19, y + 6, w - 24, 15, juce::Justification::centredLeft);
+        };
+        panel(14, 300, 340, 108, "MACROS", kMagenta);      panel(362, 300, 724, 108, "OSCILLATOR", kMint);
+        panel(14, 416, 340, 108, "FILTER", kMagenta);      panel(362, 416, 340, 108, "ENVELOPE TO MACROS", kMagenta);
+        panel(710, 416, 376, 108, "AMP ENVELOPE", kMint);
+        panel(14, 532, 340, 108, "MOD ENVELOPE", kMagenta); panel(362, 532, 724, 108, "EFFECTS", kMint);
+        g.setFont(juce::FontOptions(31.0f, juce::Font::bold));
+        g.setColour(kMint.withAlpha(0.25f)); g.drawText("DESMO", 24, 19, 130, 36, juce::Justification::centredLeft);
+        g.setColour(kMint); g.drawText("DESMO", 22, 17, 130, 36, juce::Justification::centredLeft);
+        g.setColour(juce::Colours::white); g.drawText("SYNTH", 127, 17, 130, 36, juce::Justification::centredLeft);
+        g.setColour(kMagenta); g.fillRoundedRectangle(24, 54, 190, 2, 1);
+        Neon::well(g, {216, 17, 444, 34}, 7);
+        g.setColour(kMagenta); g.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+        g.drawText("f(x,t) =", 222, 17, 62, 34, juce::Justification::centred);
         return image;
+    }
+    void addRow(std::initializer_list<const char*> ids, std::initializer_list<const char*> names, int x, int y, int step, juce::Colour accent) {
+        auto name = names.begin();
+        for (const char* id : ids) {
+            auto* k = knobs.add(new Knob());
+            auto* param = proc.state.getParameter(id);
+            k->slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+            k->slider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+            k->slider.setPopupDisplayEnabled(true, false, &content);
+            k->slider.setColour(juce::Slider::rotarySliderFillColourId, accent);
+            k->slider.setTooltip(tipFor(id) ? juce::String(tipFor(id)) : param->getName(40));
+            k->link = std::make_unique<Apvts::SliderAttachment>(proc.state, id, k->slider);
+            k->slider.textFromValueFunction = [](double v) { return juce::String(juce::roundToInt(v * 100)) + " %"; };
+            k->label.setText(juce::String(*name++).toUpperCase(), juce::dontSendNotification);
+            k->label.setJustificationType(juce::Justification::centred);
+            k->label.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+            k->label.setColour(juce::Label::textColourId, juce::Colour(0xff9aa3b2));
+            content.addAndMakeVisible(k->slider); content.addAndMakeVisible(k->label);
+            k->slider.setBounds(x, y + 14, step, 62);
+            k->label.setBounds(x, y + 63, step, 16);
+            x += step;
+        }
+    }
+    void addChoice(const char* id, juce::Rectangle<int> bounds) {
+        auto* c = choices.add(new Choice());
+        c->box.addItemList(dynamic_cast<juce::AudioParameterChoice*>(proc.state.getParameter(id))->choices, 1);
+        c->link = std::make_unique<Apvts::ComboBoxAttachment>(proc.state, id, c->box);
+        content.addAndMakeVisible(c->box);
+        c->box.setBounds(bounds);
     }
     void showError(const juce::String& message) {
         error.setText(message, juce::dontSendNotification);
-        formula.setColour(juce::TextEditor::outlineColourId, message.isEmpty() ? juce::Colour(0xff3a3f48) : juce::Colours::red);
+        formula.setColour(juce::TextEditor::outlineColourId, message.isEmpty() ? juce::Colours::transparentBlack : juce::Colours::red);
         formula.setColour(juce::TextEditor::focusedOutlineColourId, message.isEmpty() ? kMint : juce::Colours::red);
         formula.repaint();
     }

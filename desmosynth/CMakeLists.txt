@@ -17,3 +17,8 @@ target_link_libraries(DesmoSynth PRIVATE juce::juce_audio_utils PUBLIC juce::juc
 enable_testing()
 add_executable(engine_test tests/engine_test.cpp)
 add_test(NAME engine COMMAND engine_test)
+
+juce_add_console_app(snapshot)
+target_sources(snapshot PRIVATE tests/snapshot.cpp)
+target_compile_definitions(snapshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(snapshot PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
