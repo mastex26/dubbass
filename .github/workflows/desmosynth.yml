@@ -1,0 +1,20 @@
+name: Build DesmoSynth
+on:
+  push:
+    paths: ['desmosynth/**', '.github/workflows/desmosynth.yml']
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S desmosynth -B build -A x64
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DesmoSynth-Windows
+          path: |
+            build/DesmoSynth_artefacts/Release/VST3/
+            build/DesmoSynth_artefacts/Release/Standalone/
+          if-no-files-found: error
