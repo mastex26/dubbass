@@ -212,7 +212,8 @@ struct Browser : juce::Component, juce::ListBoxModel {
         addAndMakeVisible(folder); folder.setButtonText(u8s("Папка..."));
         folder.onClick = [this] {
             chooser = std::make_unique<juce::FileChooser>(u8s("Корневая папка пресетов"), proc.root());
-            chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [safe = SafePointer<Browser>(this)](const juce::FileChooser& c) {
+            juce::Component::SafePointer<Browser> safe(this);
+            chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [safe](const juce::FileChooser& c) {
                 if (safe != nullptr && c.getResult().isDirectory()) { safe->proc.setRoot(c.getResult()); safe->proc.ensureFactory(); safe->refresh(); }
             });
         };
