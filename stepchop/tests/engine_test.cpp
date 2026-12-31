@@ -38,5 +38,9 @@ int main() {
       auto q = quantise(hits, 1, 0.25); CHECK(q.events.size() == 3); CHECK(q.events[0].beat == 0); CHECK(q.events[1].beat == 0.25); CHECK(q.events[2].beat == 1.0); }
     { Event e; for (int lane = 0; lane < 4; ++lane) for (int v = 0; v < 4; ++v) { CHECK(noteToEvent(eventToNote({0, lane, v}), e)); CHECK(e.lane == lane && e.variant == v); }
       CHECK(noteToEvent(48, e) && e.reverse); CHECK(!noteToEvent(61, e)); }
+    for (const auto& g : grooves()) {
+        const auto p = groovePattern(g); CHECK(!p.events.empty()); CHECK(p.bars >= 1 && std::string(g.hits).size() % 16 == 0 && std::string(g.hats).size() == std::string(g.hits).size());
+        for (auto& e : p.events) CHECK(e.beat >= 0 && e.beat < p.beats());
+    }
     printf(fails ? "%d failures\n" : "all tests passed\n", fails); return fails != 0;
 }

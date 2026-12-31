@@ -193,6 +193,55 @@ inline Pattern quantise(const std::vector<Event>& hits, int bars, double grid) {
     return p;
 }
 
+// ---------------------------------------------------------------- factory grooves
+struct Groove { const char* name; int kit; int bpm; const char* hits; const char* hats; };
+inline const std::vector<Groove>& grooves() {
+    static const std::vector<Groove> list {
+    {"Funk: Sunday Break", 0, 98, "K..S..KS..K.S..P", "h.h.h.h.h.h.h.h."},
+    {"Funk: Pocket", 0, 94, "K...S..K.KK.S...", "hhHhhhHhhhHhhhHh"},
+    {"Funk: Ghost Walk", 0, 102, "K..S.S.KS.K.S.S.", "h.h.h.h.h.h.h.h."},
+    {"Funk: Two Step", 0, 104, "K...S.....K.S..P", "..h...h...h...h."},
+    {"Funk: Late Night", 0, 86, "K......KK.S....P", "h.h.h.h.h.h.h.hh"},
+    {"Funk: Breakdown", 0, 100, "K.K.S..K..K.S.TT", "h.h.h.h.h.h.h..."},
+    {"Funk: Long Phrase", 0, 98, "K...S..K..K.S...K...S..KK.K.S.SS", "h.h.h.h.h.h.h.h.h.h.h.h.h.h.hhhh"},
+    {"Jungle: Classic Roll", 1, 170, "K.K.S..S.SKKS..S", "h.h.h.h.h.h.h.h."},
+    {"Jungle: Amen Run", 1, 168, "K.K.S..S.SK.S.S.K.K.S..S.SKKS.TT", "h.h.h.h.h.h.h.h.h.h.h.h.h.h.h..."},
+    {"Jungle: Skitter", 1, 174, "K.....S..SK..S.P", "hhhhhhhhhhhhhhhh"},
+    {"Jungle: Liquid", 1, 172, "K...S.....K.S...", "..h...h.h.h...h."},
+    {"Jungle: Reverse Trip", 1, 166, "K.K.R...K.K.S..R", "h.h.h.h.h.h.h.h."},
+    {"Jungle: Stutter", 1, 170, "K.TTS..K.KTTS.TT", "h...h...h...h..."},
+    {"Boom: Golden Era", 2, 90, "K..K..S.K.K...S.", "h.h.h.h.h.h.h.h."},
+    {"Boom: Head Nod", 2, 86, "K.....S...K...S.", "h.h.h.hhh.h.h.h."},
+    {"Boom: Dusty Swing", 2, 88, "K..K..S..KK...SP", "h..hh..hh..hh..h"},
+    {"Boom: Half Time", 2, 80, "K.......S.....K.", "h.h.h.h.h.h.h.h."},
+    {"Boom: Basement", 2, 92, "KK....S.....K.S.", "h.h.H.h.h.h.H.h."},
+    {"Electro: Four Floor", 2, 124, "K...K...K...K...", "..H...H...H...H."},
+    {"Electro: Clap House", 0, 126, "K...S...K...S...", "hhHhhhHhhhHhhhHh"},
+    {"Electro: Breaks 2000", 1, 130, "K..K..S...K.S...", "h.h.h.h.h.h.h.h."},
+    {"Electro: DDR Challenge", 1, 140, "K.S.K.KSK.S.KKSP", "h.h.h.h.h.h.h.h."},
+    {"Electro: Trap Hats", 2, 140, "K......KS.....K.", "h.h.h.hhh.h.hhhh"},
+    {"Electro: Garage", 0, 132, "K..S....K.KS...P", "..h.h.....h.h..h"},
+    };
+    return list;
+}
+inline Pattern groovePattern(const Groove& g) {
+    Pattern p; const std::string hits = g.hits, hats = g.hats; p.bars = int(hits.size()) / 16;
+    for (size_t i = 0; i < hits.size(); ++i) {
+        const double beat = i * 0.25; const int variant = int(i / 4) % 2;
+        auto add = [&](double at, int lane, float vel, float length, bool reverse) { p.base.push_back({at, lane, variant, vel, 0, 0, 0, length, reverse}); };
+        const char c = hits[i];
+        if (c == 'K') add(beat, 0, i % 4 == 0 ? 1.0f : 0.85f, 0.25f, false);
+        if (c == 'S') add(beat, 1, i % 8 == 4 ? 0.95f : 0.45f, 0.25f, false);
+        if (c == 'R') add(beat, 1, 0.9f, 0.25f, true);
+        if (c == 'T') { add(beat, 1, 0.55f, 0.125f, false); add(beat + 0.125, 1, 0.75f, 0.125f, false); }
+        if (c == 'P') add(beat, 3, 0.7f, 0.25f, false);
+        const char h = i < hats.size() ? hats[i] : '.';
+        if (h != '.') add(beat, 2, h == 'H' ? 0.85f : i % 4 == 0 ? 0.65f : 0.42f, 0.25f, false);
+    }
+    sortEvents(p.base); p.events = p.base;
+    return p;
+}
+
 // ---------------------------------------------------------------- playback
 struct Options { bool choke = true, gate = false; float volume = 0.85f, duck = 0.5f; };
 

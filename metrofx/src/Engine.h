@@ -377,7 +377,9 @@ private:
     float fed = 0.5f, wetMix = 1, gateEnv = 0, gateGain = 1, limGain = 1, limTarget = 1, limStep = 0; int gateHold = 0, limHold = 0;
 };
 
-struct Route { const char* name; uint32_t inputs; std::vector<std::pair<int, int>> transfers; std::vector<int> on; };
+struct Tweak { int station, param; float value; };
+struct Route { const char* name; uint32_t inputs; std::vector<std::pair<int, int>> transfers; std::vector<int> on;
+    std::vector<Tweak> tweaks = {}; float dryWet = 1.0f, feedback = 0.5f; };
 inline const std::vector<Route>& routes() {
     static const std::vector<Route> list = {
         {"Первый поезд", 1u << Red, {{Red, Blue}}, {0, 26}},
@@ -388,6 +390,40 @@ inline const std::vector<Route>& routes() {
         {"Час пик", (1u << Red) | (1u << Yellow), {{Yellow, Cyan}}, {2, 6, 7, 8, 15}},
         {"Ночная петля", 1u << Orange, {{Orange, Brown}, {Brown, Blue}, {Blue, Orange}}, {10, 20, 22, 25}},
         {"Депо (пусто)", 1u << Red, {}, {}},
+        {"Тёплая лампа", (1u << Red), {}, {1}, {{1, 0, 0.3f}, {1, 2, 0.7f}}, 1.0f, 0.5f},
+        {"Кассетный мастер", (1u << Red), {{Red, Cyan}}, {0, 17, 16}, {{0, 0, 0.25f}, {16, 0, 0.15f}, {17, 1, 0.15f}}, 1.0f, 0.5f},
+        {"Дисторшн в депо", (1u << Red), {{Red, Green}}, {2, 5}, {{2, 0, 0.6f}}, 0.8f, 0.5f},
+        {"Телефонная будка", (1u << Green), {}, {5, 4}, {{5, 1, 0.45f}, {5, 2, 0.45f}}, 1.0f, 0.5f},
+        {"Подводный переход", (1u << Green), {{Green, Blue}}, {3, 24}, {{3, 0, 0.3f}, {3, 1, 0.2f}, {24, 0, 0.35f}}, 1.0f, 0.5f},
+        {"Фильтр-качели", (1u << Green), {}, {3}, {{3, 0, 0.45f}, {3, 1, 0.55f}, {3, 2, 0.7f}}, 1.0f, 0.5f},
+        {"Говорящий поезд", (1u << Red), {{Red, Green}}, {0, 4}, {{4, 1, 0.75f}, {4, 2, 0.85f}}, 1.0f, 0.5f},
+        {"Клубный насос", (1u << Yellow), {}, {8, 6}, {{8, 0, 0.75f}}, 1.0f, 0.5f},
+        {"Ударный удар", (1u << Yellow), {{Yellow, Red}}, {7, 6, 0}, {{7, 0, 0.85f}, {0, 0, 0.3f}}, 1.0f, 0.5f},
+        {"Нью-йоркская параллель", (1u << Red) | (1u << Yellow), {}, {6, 2}, {{6, 0, 0.85f}, {6, 1, 0.1f}}, 0.6f, 0.5f},
+        {"Октава вниз", (1u << Orange), {}, {9}, {{9, 0, 0.0f}, {9, 2, 0.45f}}, 1.0f, 0.5f},
+        {"Квинта в небо", (1u << Orange), {{Orange, Blue}}, {9, 25}, {{9, 0, 0.85f}, {9, 2, 0.4f}}, 1.0f, 0.5f},
+        {"Зерновой туман", (1u << Orange), {{Orange, Blue}}, {10, 26}, {{10, 0, 0.7f}, {10, 2, 0.7f}, {26, 0, 0.45f}}, 1.0f, 0.5f},
+        {"Глитч-контролёр", (1u << Orange), {{Orange, Cyan}}, {11, 16}, {{11, 2, 0.6f}}, 1.0f, 0.5f},
+        {"Широкий хорус", (1u << Violet), {}, {12}, {{12, 0, 0.6f}, {12, 2, 0.55f}}, 1.0f, 0.5f},
+        {"Реактивный тоннель", (1u << Violet), {{Violet, Blue}}, {13, 24}, {{13, 0, 0.8f}, {13, 1, 0.12f}}, 1.0f, 0.5f},
+        {"Фазер 70-х", (1u << Violet), {}, {14}, {{14, 2, 0.6f}}, 1.0f, 0.5f},
+        {"Стерео простор", (1u << Cyan), {}, {15}, {{15, 0, 0.85f}, {15, 1, 0.3f}}, 1.0f, 0.5f},
+        {"Восемь бит", (1u << Cyan), {}, {16}, {{16, 0, 0.65f}, {16, 1, 0.55f}}, 1.0f, 0.5f},
+        {"Пыльная пластинка", (1u << Cyan), {{Cyan, Green}}, {17, 5}, {{17, 0, 0.3f}, {17, 2, 0.6f}, {5, 2, 0.6f}}, 1.0f, 0.5f},
+        {"Короткий слэпбэк", (1u << Brown), {}, {18}, {{18, 0, 0.7f}}, 0.4f, 0.3f},
+        {"Пунктирный дилей", (1u << Brown), {}, {20, 22}, {{20, 0, 0.6f}, {22, 0, 0.4f}}, 0.45f, 0.5f},
+        {"Пинг-понг Кольцо", (1u << Brown), {}, {19, 21, 23}, {}, 0.45f, 0.5f},
+        {"Полное кольцо", (1u << Brown), {{Brown, Blue}}, {18, 19, 20, 21, 22, 23, 26}, {}, 0.5f, 0.6f},
+        {"Маленькая комната", (1u << Blue), {}, {24}, {{24, 0, 0.25f}, {24, 1, 0.2f}}, 1.0f, 0.5f},
+        {"Концертный зал", (1u << Blue), {}, {26}, {{26, 0, 0.35f}, {26, 1, 0.7f}}, 1.0f, 0.5f},
+        {"Бесконечный шиммер", (1u << Blue), {}, {25}, {{25, 0, 0.55f}, {25, 1, 0.7f}, {25, 2, 0.85f}}, 0.7f, 0.5f},
+        {"Лоу-фай хип-хоп", (1u << Green), {{Green, Yellow}, {Yellow, Cyan}}, {3, 6, 16, 17}, {{3, 0, 0.65f}, {16, 0, 0.2f}, {16, 1, 0.2f}}, 1.0f, 0.5f},
+        {"Синт-вейв", (1u << Violet), {{Violet, Brown}, {Brown, Blue}}, {12, 19, 21, 26}, {{26, 0, 0.3f}}, 0.6f, 0.5f},
+        {"Даб сирена", (1u << Green), {{Green, Brown}, {Brown, Blue}, {Blue, Green}}, {3, 20, 21, 24}, {{3, 0, 0.5f}, {3, 1, 0.6f}}, 0.55f, 0.55f},
+        {"Космическая стыковка", (1u << Orange), {{Orange, Violet}, {Violet, Blue}}, {9, 14, 25}, {{9, 0, 1.0f}}, 0.6f, 0.5f},
+        {"Вокал в метро", (1u << Red), {{Red, Yellow}, {Yellow, Blue}}, {1, 6, 24}, {{1, 0, 0.2f}, {24, 0, 0.22f}}, 1.0f, 0.5f},
+        {"Драм-шина", (1u << Yellow), {{Yellow, Red}, {Red, Green}}, {7, 6, 0, 5}, {{0, 0, 0.25f}}, 1.0f, 0.5f},
+        {"Конечная станция", (1u << Violet), {{Violet, Orange}, {Orange, Brown}, {Brown, Blue}}, {12, 10, 22, 25}, {}, 0.55f, 0.55f},
     };
     return list;
 }
@@ -396,6 +432,8 @@ inline Settings settingsFor(const Route& r) {
     for (auto& t : r.transfers) s.link(t.first, t.second, true);
     for (int k : r.on) s.on[size_t(k)] = true;
     s.on[27] = s.on[29] = true;
+    for (auto& t : r.tweaks) s.value[size_t(t.station)][size_t(t.param)] = t.value;
+    s.dryWet = r.dryWet; s.feedback = r.feedback;
     return s;
 }
 }

@@ -35,6 +35,10 @@ public:
         redoStack.clear(); replace(next);
     }
     void replace(Pattern next) { bars = next.bars; const juce::SpinLock::ScopedLockType sl(lock); std::swap(pattern, next); }
+    void loadGroove(int i) {
+        const auto& g = grooves()[size_t(i)];
+        commit(groovePattern(g)); kit = g.kit; bpm = float(g.bpm);
+    }
     bool history(bool back) {
         auto& from = back ? undoStack : redoStack; auto& to = back ? redoStack : undoStack;
         if (from.empty()) return false;

@@ -330,7 +330,10 @@ public:
         formula.setJustification(juce::Justification::centredLeft);
         formula.onReturnKey = [this] { apply(); };
         apply_.onClick = [this] { apply(); };
-        int item = 1; for (const auto& pre : desmo::factoryPresets()) presets.addItem(pre.name, item++);
+        for (const auto* cat : {"Classic", "Leads", "Basses", "Plucks", "Pads", "Keys", "FX"}) {
+            presets.addSectionHeading(cat);
+            int item = 1; for (const auto& pre : desmo::factoryPresets()) { if (juce::String(pre.category) == cat) presets.addItem(pre.name, item); ++item; }
+        }
         presets.setTextWhenNothingSelected("Custom");
         presets.setSelectedId(p.preset + 1, juce::dontSendNotification);
         presets.onChange = [this] { if (presets.getSelectedId() > 0) { proc.loadPreset(presets.getSelectedId() - 1); formula.setText(proc.getFormula(), false); formula.setCaretPosition(0); showError({}); } };

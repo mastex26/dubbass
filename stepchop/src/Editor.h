@@ -232,7 +232,10 @@ public:
         }
         status.setJustificationType(juce::Justification::centredLeft); status.setColour(juce::Label::textColourId, juce::Colour(0xffffe14d));
         status.setFont(juce::FontOptions(14.0f, juce::Font::bold));
-        board.addAndMakeVisible(status); status.setBounds(14, 516, 972, 30);
+        board.addAndMakeVisible(status); status.setBounds(14, 516, 660, 30);
+        { juce::StringArray names; for (const auto& g : grooves()) names.add(g.name);
+          combo(groove, names, {690, 516, 296, 30}, [this] { if (groove.getSelectedId() > 0) proc.loadGroove(groove.getSelectedId() - 1); });
+          groove.setTextWhenNothingSelected("FACTORY GROOVES..."); }
         status.setText("Play the arrows with the keyboard, mouse or MIDI C5-F5", juce::dontSendNotification);
 
         setWantsKeyboardFocus(true);
@@ -323,7 +326,7 @@ private:
     ui::DragButton drag, dragSplit;
     juce::TextButton rec, play, beat, magicButton, undo, redo, sync, choke, gate, midiOut, load;
     juce::OwnedArray<juce::TextButton> freezeBar, freezeLane;
-    juce::ComboBox bars, quant, kits;
+    juce::ComboBox bars, quant, kits; juce::ComboBox groove;
     juce::Slider amount, duck, volume, bpm;
     juce::Label status;
     juce::TooltipWindow tips{this, 700};
