@@ -14,7 +14,7 @@ inline juce::Point<float> stationPos(int k) {
     return {420.0f + 250.0f * float(index), kLaneY[line]};
 }
 inline juce::Path transferPath(int a, int b) {
-    const float ya = kLaneY[a], yb = kLaneY[b], gy = yb - 34.0f - float(a) * 2.5f, d = gy > ya ? 1.0f : -1.0f, x = kEndX + 22 + float(a) * 9;
+    const float ya = kLaneY[a], yb = kLaneY[b], gy = b == Brown ? 668.0f + float(a) * 3.0f : b == Blue ? 800.0f - float(a) * 1.5f : yb - 34.0f - float(a) * 2.5f, d = gy > ya ? 1.0f : -1.0f, x = kEndX + 22 + float(a) * 9;
     juce::Path p;
     p.startNewSubPath(kEndX, ya); p.lineTo(x, ya + d * (x - kEndX)); p.lineTo(x, gy - d * 16); p.lineTo(x - 16, gy);
     p.lineTo(kStartX + std::abs(yb - gy), gy); p.lineTo(kStartX, yb);
@@ -84,7 +84,7 @@ public:
             const juce::Font font(juce::FontOptions(17.0f, juce::Font::bold)); g.setFont(font);
             const float w = juce::GlyphArrangement::getStringWidth(font, name) + 10;
             juce::Rectangle<float> label(at.x - w / 2, at.y + radius + 2, w, 20);
-            if (info.line == Brown && k < 21) label.setY(at.y - radius - 22);
+            if (info.line == Brown && k >= 21) label.setY(at.y - radius - 22);   // ring names sit inside the ring
             if (info.line == Master) label.setPosition(at.x + radius + 6, at.y - 10);
             g.setColour(paper.withAlpha(0.85f)); g.fillRoundedRectangle(label, 4);
             g.setColour(alarm ? juce::Colours::red : ink.withAlpha(on ? 1.0f : 0.55f)); g.drawText(name, label, juce::Justification::centred);
@@ -187,6 +187,7 @@ public:
         labels[3].setText("DRY / WET", juce::dontSendNotification); labels[4].setText(U("ПЕТЛИ"), juce::dontSendNotification);
         links[3] = std::make_unique<Apvts::SliderAttachment>(p.state, "dryWet", sliders[3]);
         links[4] = std::make_unique<Apvts::SliderAttachment>(p.state, "feedback", sliders[4]);
+        for (int i = 3; i < 5; ++i) sliders[i].setColour(juce::Slider::trackColourId, juce::Colour(ui::kColours[Master]));
         percent(sliders[3]); percent(sliders[4]);
         title.setFont(juce::FontOptions(20.0f, juce::Font::bold)); line.setFont(juce::FontOptions(13.0f));
         map.onSelect = [this](int k) { show(k); };
