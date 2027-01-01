@@ -1,0 +1,34 @@
+name: Build CubeMIDI
+on:
+  push:
+    paths: ['cube/**', 'msx/**', 'polychrome/src/Dsp.h', '.github/workflows/cube.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S cube -B build -A x64
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CubeMIDI-Windows
+          path: |
+            build/CubeMIDI_artefacts/Release/VST3/
+            build/CubeMIDI_artefacts/Release/Standalone/
+          if-no-files-found: error
+      - name: Publish a picture of the window
+        shell: bash
+        run: |
+          exe=$(find build -name snapshot.exe | head -1)
+          "$exe"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git checkout --orphan preview-cube
+          git rm -rfq --cached .
+          git add -f ui.png browser.png
+          git commit -qm "UI preview"
+          git push -f origin preview-cube
