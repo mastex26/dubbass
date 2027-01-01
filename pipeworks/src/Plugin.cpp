@@ -252,7 +252,7 @@ struct Page : msx::Page {
         g.setColour(Colour(0xfff1e9dc)); g.drawText("PIPEWORKS", 24, 36, 360, 56, juce::Justification::centredLeft);
         g.setColour(kRust); g.drawText("BASS", 306, 36, 160, 56, juce::Justification::centredLeft);
         g.setColour(pipeTheme().text.withAlpha(0.75f)); g.setFont(13.0f);
-        g.drawText(msx::u8("Просто ставь ноты в пианоролл. Саб живёт на C1–C3 (FL: C3–C5)."), 620, 54, 460, 20, juce::Justification::centredRight);
+        g.drawText(msx::u8("Просто ставь ноты в пианоролл. Басовый диапазон в FL: C2–C4."), 620, 54, 460, 20, juce::Justification::centredRight);
     }
 };
 }
