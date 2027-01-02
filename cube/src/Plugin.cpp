@@ -204,7 +204,7 @@ struct Cube : juce::Component {
     void update() { ax += (tx - ax) * 0.18f; ay += (ty - ay) * 0.18f; t += 0.05f; repaint(); }
     void paint(juce::Graphics& g) override {
         const auto c = getLocalBounds().toFloat().getCentre().translated(0, std::sin(t) * 3);
-        const float size = float(juce::jmin(getWidth(), getHeight())) * 0.27f;
+        const float size = float(juce::jmin(getWidth(), getHeight())) * 0.22f;
         const float cx = std::cos(ax), sx = std::sin(ax), cy = std::cos(ay + std::sin(t * 0.7f) * 0.06f), sy = std::sin(ay + std::sin(t * 0.7f) * 0.06f);
         struct P { float x, y, z; };
         P v[8];
