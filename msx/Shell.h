@@ -8,7 +8,7 @@ static const char* const kAuthorLink = "";                  // put your Taplink 
 static const char* const kExtension = ".msxpreset";
 
 struct Info { const char* id; const char* name; float lo, hi, def, step; const char* choices; };   // choices: "A|B|C"
-struct Factory { const char* category; const char* name; std::vector<std::pair<int, float>> set; };
+struct Factory { const char* category; const char* name; std::vector<std::pair<int, float>> set; juce::String extra {}; };
 struct Spec {
     const char* name;                                       // "ChromaDust"; shown as "MSX ChromaDust"
     bool synth;
@@ -78,7 +78,7 @@ public:
     void ensureFactory() {
         for (auto& p : spec.factory) {
             const auto f = root().getChildFile(p.category).getChildFile(u8(p.name) + kExtension);
-            if (!f.existsAsFile()) write(f, u8(p.name), p.category, valuesFor(p));
+            if (!f.existsAsFile()) write(f, u8(p.name), p.category, valuesFor(p), p.extra);
         }
     }
     std::vector<Entry> scan() {
@@ -90,8 +90,9 @@ public:
         }
         return list;
     }
-    bool write(const juce::File& f, const juce::String& name, const juce::String& cat, const std::vector<float>& v) {
+    bool write(const juce::File& f, const juce::String& name, const juce::String& cat, const std::vector<float>& v, const juce::String& more = {}) {
         juce::XmlElement xml("MSXPreset");
+        if (more.isNotEmpty()) xml.setAttribute("extra", more);
         xml.setAttribute("plugin", spec.name); xml.setAttribute("name", name); xml.setAttribute("category", cat);
         for (size_t i = 0; i < spec.params.size(); ++i) { auto* p = xml.createNewChildElement("P"); p->setAttribute("id", spec.params[i].id); p->setAttribute("value", double(v[i])); }
         return f.getParentDirectory().createDirectory().wasOk() && xml.writeTo(f);
@@ -107,12 +108,12 @@ public:
                     if (std::isfinite(x)) v[i] = juce::jlimit(spec.params[i].lo, spec.params[i].hi, x);
                 }
         undo.beginNewTransaction();
-        apply(v); presetName = entry.name; category = entry.category;
+        apply(v); applyExtra(xml->getStringAttribute("extra")); presetName = entry.name; category = entry.category;
         return true;
     }
     bool save(const juce::String& name, const juce::String& cat) {
         const auto clean = juce::File::createLegalFileName(name.trim());
-        if (clean.isEmpty() || !write(root().getChildFile(cat).getChildFile(clean + kExtension), clean, cat, current())) return false;
+        if (clean.isEmpty() || !write(root().getChildFile(cat).getChildFile(clean + kExtension), clean, cat, current(), extra())) return false;
         presetName = clean; category = cat; return true;
     }
     void stepPreset(int delta) {
@@ -129,10 +130,14 @@ public:
     }
     void compare(int slot) {
         if (slot == activeSlot) return;
-        slots[size_t(activeSlot)] = current(); if (slots[size_t(slot)].empty()) slots[size_t(slot)] = current();
-        activeSlot = slot; apply(slots[size_t(slot)]);
+        slots[size_t(activeSlot)] = current(); more[size_t(activeSlot)] = extra();
+        if (slots[size_t(slot)].empty()) { slots[size_t(slot)] = current(); more[size_t(slot)] = extra(); }
+        activeSlot = slot; apply(slots[size_t(slot)]); applyExtra(more[size_t(slot)]);
     }
     virtual void audition(const Entry&) {}
+    // data a preset holds besides parameters (drawn patterns and the like)
+    virtual juce::String extra() const { return {}; }
+    virtual void applyExtra(const juce::String&) {}
 
     void getStateInformation(juce::MemoryBlock& dest) override {
         auto tree = state.copyState();
@@ -164,6 +169,7 @@ private:
     std::vector<std::atomic<float>*> raw;
     juce::ApplicationProperties settings;
     std::array<std::vector<float>, 2> slots;
+    std::array<juce::String, 2> more;
     bool hq = true;
 };
 }
