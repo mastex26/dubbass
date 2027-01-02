@@ -255,7 +255,7 @@ struct Page : msx::Page {
         g.drawText(msx::u8("РЕЖИМ"), 932, 172, 240, 14, juce::Justification::centredLeft);
         g.drawText(msx::u8("РИСОВАНИЕ"), 932, 392, 240, 14, juce::Justification::centredLeft);
         g.drawText(msx::u8("СЕКТОРОВ НА КРУГЕ"), 932, 628, 240, 14, juce::Justification::centredLeft);
-        g.drawText(msx::u8("Тяни по кольцу, чтобы закрасить · правая кнопка стирает"), 270, 700, 620, 16, juce::Justification::centred);
+        g.drawText(msx::u8("Тяни по кольцу, чтобы закрасить · правая кнопка стирает"), 270, 46, 620, 16, juce::Justification::centred);
     }
 };
 }
