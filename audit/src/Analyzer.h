@@ -62,7 +62,7 @@ public:
         for (int i = 0; i < 2; ++i) { shelf[i] = Biquad::kShelf(sr); high[i] = Biquad::kHigh(sr); }
         lowM = lowM2 = Biquad::lowpass(100, sr); lowS = lowS2 = Biquad::lowpass(100, sr);
         window.resize(kFft); for (int i = 0; i < kFft; ++i) window[size_t(i)] = float(0.5 - 0.5 * std::cos(2 * kPi * i / kFft));
-        fftBuf.resize(kFft); ring.assign(kFft, 0); power.assign(kFft / 2 + 1, 0); env.reserve(400);
+        fftBuf.resize(kFft); ring.assign(kFft, {}); power.assign(kFft / 2 + 1, 0); env.reserve(400);
         for (int p = 0; p < 4; ++p) for (int k = 0; k < 12; ++k) {            // 4x interpolator for true peak
             const double t = k - 5.5 - (p - 1.5) / 4.0, sinc = std::fabs(t) < 1e-9 ? 1.0 : std::sin(kPi * t) / (kPi * t);
             fir[size_t(p)][size_t(k)] = float(sinc * (0.54 + 0.46 * std::cos(kPi * t / 6.5)));
@@ -90,7 +90,7 @@ public:
                 float v = 0; for (int k = 0; k < 12; ++k) v += hist[size_t(c)][size_t((histAt + k) % 12)] * fir[size_t(p)][size_t(k)];
                 truePeak = std::max(truePeak, std::fabs(v));
             }
-            ring[size_t(ringAt)] = mid; ringAt = (ringAt + 1) % kFft;
+            ring[size_t(ringAt)] = {a, b}; ringAt = (ringAt + 1) % kFft;
             if (++hop >= kFft / 2) { hop = 0; spectrum(); }
             envAcc += double(mid) * mid; if (++envN >= int(sr * 0.005)) { env.push_back(float(std::sqrt(envAcc / envN))); envAcc = 0; envN = 0; }
             if (samples % std::max(1, step / kDots) == 0) { const int d = samples / std::max(1, step / kDots); if (d < kDots) { dots[size_t(d * 2)] = side; dots[size_t(d * 2 + 1)] = mid; } }
@@ -119,7 +119,7 @@ private:
             const std::complex<float> w0(std::cos(float(2 * kPi / len)), -std::sin(float(2 * kPi / len)));
             for (int i = 0; i < kFft; i += len) { std::complex<float> w(1, 0); for (int k = 0; k < len / 2; ++k) { const auto u = fftBuf[size_t(i + k)], v = fftBuf[size_t(i + k + len / 2)] * w; fftBuf[size_t(i + k)] = u + v; fftBuf[size_t(i + k + len / 2)] = u - v; w *= w0; } }
         }
-        for (int i = 0; i <= kFft / 2; ++i) power[size_t(i)] += std::norm(fftBuf[size_t(i)]) / (double(kFft) * kFft / 16);
+        for (int i = 0; i <= kFft / 2; ++i) power[size_t(i)] += 0.25 * (std::norm(fftBuf[size_t(i)]) + std::norm(fftBuf[size_t((kFft - i) % kFft)])) / (double(kFft) * kFft / 16);
         ++frames;
     }
     double energy(double lo, double hi) const {                        // summed power between two frequencies
@@ -139,7 +139,7 @@ private:
         auto db = [](double v) { return float(20 * std::log10(std::max(v, 1e-6))); };
         c.lufs = float(-0.691 + 10 * std::log10(std::max(kw / n, 1e-10)));
         c.truePeak = db(std::max(truePeak, peak)); c.crest = db(peak) - db(rms);
-        c.corr = float(lr / std::sqrt(std::max(ll * rr, 1e-20))); c.lowSide = float(10 * std::log10((lowSideE + 1e-12) / (lowMid + 1e-12)));
+        c.corr = float(lr / std::sqrt(std::max(ll * rr, 1e-20))); c.lowSide = float(std::max(-60.0, std::min(24.0, 10 * std::log10((lowSideE + 1e-12) / (lowMid + 1e-12)))));
         for (int i = 0; i < kBands; ++i) {
             const double f = bandHz(i), half = std::pow(1000.0, 0.5 / kBands);
             const double lo = f / half, hi = f * half, bin = sr / kFft;
@@ -224,7 +224,7 @@ private:
     int step = 48000, samples = 0, ringAt = 0, hop = 0, histAt = 0, clips = 0, clipRun = 0, frames = 0, envN = 0, lastResBin = 0, resCount = 0, lastGenre = Pop;
     float peak = 0, truePeak = 0; Profile profile;
     Biquad shelf[2], high[2], lowM, lowM2, lowS, lowS2;
-    std::vector<float> window, ring, env; std::vector<double> power; std::vector<std::complex<float>> fftBuf;
+    std::vector<float> window, env; std::vector<std::complex<float>> ring; std::vector<double> power; std::vector<std::complex<float>> fftBuf;
     std::array<std::array<float, 12>, 2> hist {}; std::array<std::array<float, 12>, 4> fir {}; std::array<float, kDots * 2> dots {};
 };
 }

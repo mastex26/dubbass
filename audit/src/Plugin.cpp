@@ -330,7 +330,7 @@ struct Terminal : juce::Component {
                 if (i == 0) { v = juce::String(c->lufs, 1); col = c->points[audit::TooLoud] > 0 ? kRed : kText; }
                 if (i == 1) { v = juce::String(c->truePeak, 1) + " dB"; col = c->points[audit::TruePeakOver] > 0 || c->points[audit::Clipping] > 0 ? kRed : kText; }
                 if (i == 2) { v = juce::String(c->crest, 1) + " dB"; col = c->points[audit::Squashed] > 0 ? kRed : kText; }
-                if (i == 3) { v = juce::String(juce::jmax(-60.0f, c->lowSide), 0) + " dB"; col = c->points[audit::WideSub] > 0 ? kRed : kText; }
+                if (i == 3) { v = juce::String(juce::roundToInt(c->lowSide)) + " dB"; col = c->points[audit::WideSub] > 0 ? kRed : kText; }
                 if (i == 4) v = msx::u8(genres[juce::jlimit(0, audit::kGenres - 1, c->genre)]);
             }
             g.setColour(col); g.setFont(mono(i == 4 ? 15.0f : 20.0f, true)); g.drawText(v, meters.getX() + 10, y + 14, 128, 24, juce::Justification::centredLeft);
@@ -340,7 +340,7 @@ struct Terminal : juce::Component {
         rows.clear();
         int y = feed.getY() + 26;
         for (auto& line : log) {
-            if (y > feed.getBottom() - 50) break;
+            if (y > feed.getBottom() - (line.head ? 65 : 50)) break;
             g.setColour(line.head ? kDim : kRed); g.setFont(mono(line.head ? 11.0f : 12.0f));
             g.drawText(line.head ? "[" + line.text + "]" : line.text, feed.getX() + (line.head ? 8 : 16), y, feed.getWidth() - 22, 15, juce::Justification::centredLeft);
             rows.push_back({{feed.getX(), y, feed.getWidth(), 15}, line.index}); y += 15;
