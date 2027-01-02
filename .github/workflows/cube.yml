@@ -21,6 +21,7 @@ jobs:
             build/CubeMIDI_artefacts/Release/Standalone/
           if-no-files-found: error
       - name: Publish a picture of the window
+        timeout-minutes: 4
         shell: bash
         run: |
           exe=$(find build -name snapshot.exe | head -1)
