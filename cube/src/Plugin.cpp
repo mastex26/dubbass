@@ -70,7 +70,7 @@ public:
         return out.openedOk() && midi.writeTo(out) ? file : juce::File();
     }
 
-    void prepareToPlay(double rate, int) override { synth.prepare(rate); next = -1; held.reset(); sent.reset(); }
+    void prepareToPlay(double rate, int) override { sr = rate; synth.prepare(rate); next = -1; held.reset(); sent.reset(); }
     bool producesMidi() const override { return true; }
 
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override {
@@ -86,7 +86,7 @@ public:
         hostBpm = bpm;
         synth.set(int(value(cube::Sound) + 0.5f), value(cube::Reverb), value(cube::Volume));
         const bool preview = value(cube::Preview) >= 0.5f, out = value(cube::MidiOut) >= 0.5f;
-        const double perSample = bpm / (60 * getSampleRate());
+        const double perSample = bpm / (60 * sr);
 
         juce::MidiBuffer keys; keys.swapWith(midi);
         juce::MidiBuffer seq;
@@ -188,7 +188,7 @@ private:
     std::vector<Snapshot> history; int at = -1;
     juce::SpinLock clipLock; std::vector<cube::Event> clip; double length = 16; int version = 0;
     // audio thread
-    cube::Voices synth; double next = -1; int seen = 0; bool flush = false;
+    cube::Voices synth; double sr = 44100, next = -1; int seen = 0; bool flush = false;
     std::bitset<128> held, sent;
 };
 
