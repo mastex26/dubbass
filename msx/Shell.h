@@ -32,7 +32,7 @@ public:
         juce::PropertiesFile::Options o;
         o.applicationName = spec.name; o.folderName = "Mastex"; o.filenameSuffix = "settings"; o.osxLibrarySubFolder = "Application Support";
         settings.setStorageParameters(o);
-        if (!spec.factory.empty()) { presetName = u8(spec.factory[0].name); category = spec.factory[0].category; }
+        if (!spec.factory.empty()) { presetName = u8(spec.factory[0].name); category = u8(spec.factory[0].category); }
     }
     static BusesProperties buses(bool synth) {
         auto b = BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true);
@@ -75,18 +75,31 @@ public:
             : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Mastex/Presets").getChildFile(spec.name);
     }
     void setRoot(const juce::File& f) { settings.getUserSettings()->setValue("root", f.getFullPathName()); settings.saveIfNeeded(); }
+    // Builds up to January 2027 read the Russian category names as single bytes: move those folders' presets over.
+    void adoptGarbledFolders() {
+        for (auto* c : spec.categories) {
+            juce::String bad; for (const char* b = c; *b != 0; ++b) bad << juce::String::charToString(juce::juce_wchar(static_cast<unsigned char>(*b)));
+            const auto from = root().getChildFile(bad), to = root().getChildFile(u8(c));
+            if (bad == u8(c) || !from.isDirectory() || !to.createDirectory().wasOk()) continue;
+            for (auto& f : from.findChildFiles(juce::File::findFiles, false, juce::String("*") + kExtension))
+                if (!to.getChildFile(f.getFileName()).existsAsFile()) f.moveFileTo(to.getChildFile(f.getFileName()));
+                else if (to.getChildFile(f.getFileName()).hasIdenticalContentTo(f)) f.deleteFile();
+            if (from.getNumberOfChildFiles(juce::File::findFilesAndDirectories) == 0) from.deleteFile();
+        }
+    }
     void ensureFactory() {
+        adoptGarbledFolders();
         for (auto& p : spec.factory) {
-            const auto f = root().getChildFile(p.category).getChildFile(u8(p.name) + kExtension);
-            if (!f.existsAsFile()) write(f, u8(p.name), p.category, valuesFor(p), p.extra);
+            const auto f = root().getChildFile(u8(p.category)).getChildFile(u8(p.name) + kExtension);
+            if (!f.existsAsFile()) write(f, u8(p.name), u8(p.category), valuesFor(p), p.extra);
         }
     }
     std::vector<Entry> scan() {
         std::vector<Entry> list;
         for (auto* c : spec.categories) {
-            auto files = root().getChildFile(c).findChildFiles(juce::File::findFiles, false, juce::String("*") + kExtension);
+            auto files = root().getChildFile(u8(c)).findChildFiles(juce::File::findFiles, false, juce::String("*") + kExtension);
             files.sort();
-            for (auto& f : files) list.push_back({f, c, f.getFileNameWithoutExtension()});
+            for (auto& f : files) list.push_back({f, u8(c), f.getFileNameWithoutExtension()});
         }
         return list;
     }

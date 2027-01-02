@@ -76,7 +76,7 @@ struct Browser : juce::Component, juce::ListBoxModel {
         addAndMakeVisible(close); close.setButtonText(u8("Закрыть")); close.onClick = [this] { if (onClose) onClose(); };
         addAndMakeVisible(audition); audition.setToggleState(true, juce::dontSendNotification);
         juce::StringArray names { u8("Все"), u8("★ Избранное") };
-        for (auto* c : proc.spec.categories) names.add(c);
+        for (auto* c : proc.spec.categories) names.add(u8(c));
         for (auto& n : names) {
             auto* b = tabs.add(new juce::TextButton(n)); addAndMakeVisible(b);
             b->setRadioGroupId(7); b->setClickingTogglesState(true);
@@ -191,7 +191,7 @@ struct Page : juce::Component {
     void askSave() {
         dialog = std::make_unique<juce::AlertWindow>(u8("Сохранить пресет"), juce::String(), juce::MessageBoxIconType::NoIcon);
         dialog->addTextEditor("name", proc.presetName, u8("Название"));
-        juce::StringArray cats; for (auto* c : proc.spec.categories) cats.add(c);
+        juce::StringArray cats; for (auto* c : proc.spec.categories) cats.add(u8(c));
         dialog->addComboBox("cat", cats, u8("Категория")); dialog->getComboBoxComponent("cat")->setText(proc.category);
         dialog->addButton(u8("Сохранить"), 1, juce::KeyPress(juce::KeyPress::returnKey));
         dialog->addButton(u8("Отмена"), 0, juce::KeyPress(juce::KeyPress::escapeKey));
