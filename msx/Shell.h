@@ -90,7 +90,7 @@ public:
     void ensureFactory() {
         adoptGarbledFolders();
         for (auto& p : spec.factory) {
-            const auto f = root().getChildFile(u8(p.category)).getChildFile(u8(p.name) + kExtension);
+            const auto f = root().getChildFile(u8(p.category)).getChildFile(juce::File::createLegalFileName(u8(p.name)) + kExtension);
             if (!f.existsAsFile()) write(f, u8(p.name), u8(p.category), valuesFor(p), p.extra);
         }
     }
