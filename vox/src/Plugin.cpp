@@ -277,7 +277,7 @@ struct Page : msx::Page {
     void arrange() {
         if (shownOrder == vp.extra()) return;
         shownOrder = vp.extra(); const auto o = vp.order();
-        for (int slot = 0; slot < kPedals; ++slot) pedals[size_t(o.p[size_t(slot)])]->setTopLeftPosition(14 + slot * 196, 424);
+        for (int slot = 0; slot < kPedals; ++slot) pedals[size_t(o.p[size_t(slot)])]->setTopLeftPosition(14 + slot * 196, 419);
     }
     // the room never moves, so it is drawn once; Documents/Mastex/CRTVocalRack.png replaces it
     void drawBackdrop() {
@@ -295,7 +295,7 @@ struct Page : msx::Page {
             g.setColour(Colour(0xff16100d)); g.fillRoundedRectangle(r.reduced(9).withTrimmedBottom(8), 14);
             g.setColour(Colour(0xff2a201a)); g.fillEllipse(r.getRight() - 30, r.getBottom() - 13, 8, 8); g.fillEllipse(r.getRight() - 46, r.getBottom() - 13, 8, 8);
         }
-        g.setColour(Colour(0xff6a5f70)); g.setFont(11.0f); g.drawText(msx::u8("ПЕДАЛИ: тяни за название, чтобы поменять порядок. Сигнал идёт слева направо"), 14, 744, 700, 14, juce::Justification::left);
+        g.setColour(Colour(0xff6a5f70)); g.setFont(11.0f); g.drawText(msx::u8("ПЕДАЛИ: тяни за название, чтобы поменять порядок. Сигнал идёт слева направо"), 14, 747, 700, 12, juce::Justification::left);
     }
     void tick() override {
         msx::Page::tick(); arrange();

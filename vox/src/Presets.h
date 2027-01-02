@@ -22,7 +22,7 @@ inline const std::vector<Info>& params() {
         {"db_on", "Double", 0, 1, 1, 1, "Off|On"}, {"db_mix", "Mix", 0, 100, 35, 1, nullptr},
         {"db_width", "Ширина", 0, 100, 65, 1, nullptr}, {"db_det", "Расстройка", 0, 100, 35, 1, nullptr}, {"db_low", "Октава -", 0, 100, 0, 1, nullptr}, {"db_high", "Октава +", 0, 100, 0, 1, nullptr},
         {"sp_on", "Space", 0, 1, 1, 1, "Off|On"}, {"sp_mix", "Mix", 0, 100, 60, 1, nullptr},
-        {"sp_rev", "Ревер", 0, 100, 35, 1, nullptr}, {"sp_del", "Эхо", 0, 100, 25, 1, nullptr}, {"sp_time", "Доля эха", 0, 4, 1, 1, "1/4|1/8|1/8 с точкой|1/16|1/2"}, {"sp_duck", "Дакинг", 0, 100, 70, 1, nullptr},
+        {"sp_rev", "Ревер", 0, 100, 35, 1, nullptr}, {"sp_del", "Эхо", 0, 100, 25, 1, nullptr}, {"sp_time", "Доля эха", 0, 4, 1, 1, "1/4|1/8|1/8 точка|1/16|1/2"}, {"sp_duck", "Дакинг", 0, 100, 70, 1, nullptr},
     };
     return list;
 }
