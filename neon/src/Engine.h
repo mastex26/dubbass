@@ -47,13 +47,13 @@ inline const Genre* genres() {
     static const Genre g[kGenres] = {
         {"Нейтральный",     {0, 1.5f, 0.5f, 0, 0, -0.5f, -1.5f, -4}, -12, 12, 0.50f, 0.45f},
         {"Pop",             {0, 2.5f, 1, -1, 0, 0, -1, -3},          -10, 10, 0.64f, 0.52f},
-        {"Rock",            {-2, 1.5f, 2, 0.5f, 0.5f, 0.5f, -1, -5}, -10, 11, 0.48f, 0.60f},
+        {"Rock",            {-2, 1.5f, 2, 0.5f, 0.5f, 0.5f, -1, -5}, -10, 11, 0.43f, 0.53f},
         {"Trap",            {5, 5, 0, -2.5f, -2, -1, -1, -3},        -11,  9, 0.34f, 0.66f},
-        {"EDM",             {3, 4, 0, -2, -1, 0, 0, -2},              -8,  8, 0.62f, 0.74f},
+        {"EDM",             {3, 4, 0, -2, -1, 0, 0, -2},              -8,  8, 0.68f, 0.77f},
         {"Phonk",           {4, 5, 2, 0, -0.5f, -0.5f, -2, -5},      -13,  7, 0.20f, 0.82f},
         {"Brazilian Phonk", {5, 5, 1, -1, 0.5f, 1.5f, 0, -3},        -14,  6, 0.46f, 0.94f},
         {"Hyperpop",        {2, 3, 0, -1.5f, 0, 1, 1.5f, -0.5f},      -9,  7, 0.86f, 0.80f},
-        {"Jersey Club",     {4, 4.5f, 0.5f, -1.5f, -0.5f, 0, -0.5f, -2.5f}, -11, 8, 0.56f, 0.70f},
+        {"Jersey Club",     {4, 4.5f, 0.5f, -1.5f, -0.5f, 0, -0.5f, -2.5f}, -11, 8, 0.55f, 0.63f},
         {"Pluggnb",         {3, 3, 0, -1.5f, -1, -1.5f, -2, -4},      -9, 11, 0.28f, 0.36f},
         {"Digicore",        {2, 3.5f, 0, -2, -0.5f, 0.5f, 1, -1},     -9,  8, 0.76f, 0.66f},
         {"Breakcore",       {1, 3, 1, -0.5f, 0, 0.5f, 0.5f, -2},     -10,  8, 0.70f, 0.90f},
@@ -244,7 +244,7 @@ public:
         for (int b = 0; b < 3; ++b) {
             const float level = float(std::max(std::fabs(band[b][0]), std::fabs(band[b][1])));
             env[size_t(b)] += (level - env[size_t(b)]) * (level > env[size_t(b)] ? up[b] : down[b]);
-            const float over = db(env[size_t(b)]) + 3 - now.thr[b];           // +3: a peak follower reads above RMS
+            const float over = db(env[size_t(b)]) + 3 - now.thr[b];           // bites a little above the average level
             const float slope = 1 - 1 / now.ratio[b];
             const float gr = over < -3 ? 0.0f : over < 3 ? slope * (over + 3) * (over + 3) / 12 : slope * over;
             reduction[b] = gr;

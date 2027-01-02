@@ -261,7 +261,7 @@ struct GenreMap : juce::Component {
         const int chosen = int(proc.value(neon::GenreP) + 0.5f);
         g.setFont(font(11)); g.setColour(kDim.withAlpha(0.6f));
         g.drawText(msx::u8("темнее"), 12, getHeight() - 22, 80, 14, juce::Justification::left); g.drawText(msx::u8("ярче"), getWidth() - 92, getHeight() - 22, 80, 14, juce::Justification::right);
-        g.drawText(msx::u8("плотнее ↑"), getWidth() - 92, 28, 80, 14, juce::Justification::right);
+        g.drawText(msx::u8("вверху плотнее"), getWidth() - 92, 28, 80, 14, juce::Justification::right);
         for (int i = 0; i < neon::kGenres; ++i) {
             const auto& genre = neon::genres()[i]; const auto at = place(genre.x, genre.y);
             const Colour c = Colour::fromHSV(0.52f + genre.y * 0.42f, 0.75f, 1.0f, 1.0f); const bool on = i == chosen;
@@ -332,7 +332,7 @@ struct Bars : juce::Component {
             g.setColour(kViolet.withAlpha(0.15f)); g.fillRoundedRectangle(x, 30, 30, getHeight() - 52.0f, 4);
             g.setColour(i == 3 ? kOrange : kViolet); g.fillRoundedRectangle(x, 30, 30, (getHeight() - 52.0f) * amount + 1, 4);
             g.setColour(kDim); g.setFont(font(11)); g.drawText(msx::u8(names[i]), int(x) - 12, getHeight() - 18, 54, 14, juce::Justification::centred);
-            g.setColour(kText); g.drawText("-" + juce::String(proc.reduction[i].load(), 1), int(x) + 34, 34, 50, 14, juce::Justification::left);
+            g.setColour(kText); const float down = proc.reduction[i].load(); g.drawText(down < 0.05f ? juce::String("0") : "-" + juce::String(down, 1), int(x) + 34, 34, 50, 14, juce::Justification::left);
         }
     }
 };
